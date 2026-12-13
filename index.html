@@ -1,67 +1,539 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chamfer Generator P1 Corrected with NC Viewer Link</title>
-<style>
-:root{color-scheme:dark;--bg:#05070a;--panel:#101720;--line:#334252;--text:#edf4fb;--muted:#9eacba;--blue:#4b9cff;--green:#38c878;--red:#ff5e6c;--amber:#ffc857}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Segoe UI,Arial,sans-serif;padding:18px}.app{max-width:1350px;margin:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}h1,h2,h3{margin:0 0 10px}p{color:var(--muted)}.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}.field label{display:block;color:#c7d2dd;font-size:12px;font-weight:700;margin-bottom:4px}.field input{width:100%;padding:9px;border:1px solid #47596b;border-radius:7px;background:#070b10;color:#6badff;font:700 15px Consolas,monospace}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}button,.linkbtn{border:0;border-radius:8px;padding:11px 16px;font-weight:800;cursor:pointer}.linkbtn{display:inline-block;text-decoration:none}.copy{background:#267fda;color:white}.check{background:#238e58;color:white}.ncviewer{background:#d97706;color:white}.status{margin-top:12px;padding:10px;border-radius:8px;background:#17283a;color:#b8dcff}.status.bad{background:#3a161c;color:#ffc1c8}.status.warn{background:#382d12;color:#ffe09a}.main{display:grid;grid-template-columns:minmax(420px,.9fr) minmax(500px,1.1fr);gap:14px}textarea{width:100%;height:590px;resize:vertical;background:#040609;color:#d9f5df;border:1px solid var(--line);border-radius:8px;padding:12px;font:13px/1.45 Consolas,monospace}.viewerbar{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:8px}.swatch{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px}.program{background:var(--blue)}.center{background:var(--green)}.axis{background:var(--red)}svg{width:100%;height:590px;background:#030508;border:1px solid var(--line);border-radius:8px}.lower{display:grid;grid-template-columns:1fr 1fr;gap:14px}.checks,.audit{font:13px Consolas,monospace}.row{display:flex;justify-content:space-between;gap:15px;padding:7px 0;border-bottom:1px solid #26313d}.pass{color:#58df91}.fail{color:#ff7f8b}.warnText{color:#ffd06a}.note{font-size:12px;color:var(--muted)}@media(max-width:1000px){.main,.lower{grid-template-columns:1fr}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PPH Calc">
+  <meta name="theme-color" content="#121212" id="themeColorMeta">
+  <title>PPH Calculator</title>
+  <style>
+    :root {
+      --bg-color: #121212;
+      --card-bg: #1e1e1e;
+      --border-color: #333333;
+      --text-main: #ffffff;
+      --text-muted: #b0b0b0;
+      --input-bg: #2a2a2a;
+      --input-border: #444444;
+      --accent-blue: #4dabf7;
+      --accent-green: #2ecc71;
+      --accent-yellow: #f1c40f;
+      --accent-red: #e74c3c;
+      --box-border: #2196f3;
+      --btn-bg: #64b5f6;
+      --btn-text: #0d1b2a;
+      --guide-bg: #252525;
+    }
+
+    body.light-theme {
+      --bg-color: #f4f6f8;
+      --card-bg: #ffffff;
+      --border-color: #dcdcdc;
+      --text-main: #1a1a1a;
+      --text-muted: #555555;
+      --input-bg: #f9fafb;
+      --input-border: #cccccc;
+      --accent-blue: #1976d2;
+      --accent-green: #1e8449;
+      --accent-yellow: #b7950b;
+      --accent-red: #c0392b;
+      --box-border: #2196f3;
+      --btn-bg: #1976d2;
+      --btn-text: #ffffff;
+      --guide-bg: #f1f3f5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+    }
+
+    .theme-btn {
+      background-color: var(--btn-bg);
+      color: var(--btn-text);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    .calculator-card {
+      width: 100%;
+      max-width: 540px;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .time-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    input[type="number"] {
+      width: 100%;
+      background-color: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid var(--input-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1.15rem;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    /* Hide native browser number spinner arrows to prevent runaway auto-scrolling on click */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--box-border);
+      box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.25);
+    }
+
+    /* Efficiency Row & Status Pill */
+    .efficiency-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .efficiency-header label {
+      margin-bottom: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      user-select: none;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .status-pill:active {
+      transform: scale(0.97);
+    }
+
+    .status-pill .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .status-green {
+      background-color: rgba(46, 204, 113, 0.16);
+      color: var(--accent-green);
+      border-color: rgba(46, 204, 113, 0.45);
+    }
+    .status-green .dot {
+      background-color: var(--accent-green);
+    }
+
+    .status-yellow {
+      background-color: rgba(241, 196, 15, 0.16);
+      color: var(--accent-yellow);
+      border-color: rgba(241, 196, 15, 0.45);
+    }
+    .status-yellow .dot {
+      background-color: var(--accent-yellow);
+    }
+
+    .status-red {
+      background-color: rgba(231, 76, 60, 0.16);
+      color: var(--accent-red);
+      border-color: rgba(231, 76, 60, 0.45);
+    }
+    .status-red .dot {
+      background-color: var(--accent-red);
+    }
+
+    /* Collapsible Shop Floor Efficiency Guide Drawer */
+    .guide-drawer {
+      display: none;
+      background-color: var(--guide-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .guide-drawer.open {
+      display: block;
+    }
+
+    .guide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .guide-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-main);
+    }
+
+    .guide-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .guide-tier {
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      border-left: 4px solid transparent;
+      background-color: var(--card-bg);
+    }
+
+    .guide-tier:last-child {
+      margin-bottom: 0;
+    }
+
+    .tier-green { border-left-color: var(--accent-green); }
+    .tier-yellow { border-left-color: var(--accent-yellow); }
+    .tier-red { border-left-color: var(--accent-red); }
+
+    .guide-tier strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .tier-green strong { color: var(--accent-green); }
+    .tier-yellow strong { color: var(--accent-yellow); }
+    .tier-red strong { color: var(--accent-red); }
+
+    .guide-tier p {
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    /* Result Boxes */
+    .result-box {
+      border: 1.5px solid var(--box-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background-color: var(--bg-color);
+    }
+
+    .result-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .result-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .val-blue { color: var(--accent-blue); }
+    .val-green { color: var(--accent-green); }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+  </style>
 </head>
-<body><div class="app">
-<div class="panel"><h1>Variable Chamfer G-Code Generator</h1><p>P1-corrected viewer. P1/P2 and P21/P22 use Outside Width / 2. Lower walls use Large Inside Width / 2. Default values are your working test set.</p></div>
-<div class="panel"><div class="inputs" id="inputs"></div><div class="actions"><button class="copy" id="copy">Copy Program</button><a class="linkbtn ncviewer" href="https://ncviewer.com/" target="_blank" rel="noopener noreferrer">Open NC Viewer</a><button class="check" id="check">Check Profile</button></div><div id="status" class="status" aria-live="polite"></div></div>
-<div class="main"><div class="panel"><h2>Generated Program</h2><textarea id="code" spellcheck="false"></textarea></div><div class="panel"><h2>Same-Page Profile Viewer</h2><div class="viewerbar"><span><i class="swatch program"></i>Programmed path</span><span><i class="swatch center"></i>X centerline</span><span><i class="swatch axis"></i>Y0</span></div><svg id="view" viewBox="0 0 760 620" aria-label="XY programmed path viewer"></svg><p class="note">This viewer checks the programmed XY geometry and R-arc consistency. It does not emulate the machine control's cutter-compensation algorithm, tool diameter, machine parameters, or alarms.</p></div></div>
-<div class="lower"><div class="panel"><h2>Automatic Geometry Checks</h2><div id="checks" class="checks"></div></div><div class="panel"><h2>Coordinate Formula Audit</h2><div id="audit" class="audit"></div></div></div>
-</div>
-<script>
-(()=>{
-const specs=[['seq','Starting sequence',900,1],['step','Sequence increment',5,1],['outside','Outside width',1.470,.0001],['large','Large inside width',1.220,.0001],['medium','Medium inside width',.829,.0001],['small','Small inside width',.605,.0001],['r1','Radius 1',.020,.0001],['r2','Radius 2',.020,.0001],['r3','Radius 3',.032,.0001],['r4','Radius 4',.375,.0001],['l1','Length 1',.200,.0001],['l2','Length 2',.400,.0001],['l3','Length 3',1.000,.0001]];
-const $=s=>document.querySelector(s),inputs=$('#inputs');
-specs.forEach(s=>inputs.insertAdjacentHTML('beforeend',`<div class="field"><label for="${s[0]}">${s[1]}</label><input id="${s[0]}" type="number" min="0" step="${s[3]}" value="${s[2]}"></div>`));
-const val=id=>Number($('#'+id).value), fmt=n=>(Math.abs(n)<.0000005?0:n).toFixed(4).replace(/^(-?)0\./,'$1.'), esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-function calc(){
- const v={};specs.forEach(s=>v[s[0]]=val(s[0]));const errors=[],warnings=[];
- if(!Number.isInteger(v.seq)||v.seq<0)errors.push('Starting sequence must be a nonnegative whole number.');
- if(!Number.isInteger(v.step)||v.step<1)errors.push('Sequence increment must be a positive whole number.');
- for(const k of ['outside','large','medium','small','r1','r2','r3','r4','l1','l2','l3'])if(!Number.isFinite(v[k])||v[k]<=0)errors.push(`${k} must be greater than zero.`);
- if(!(v.outside>v.large&&v.large>v.medium&&v.medium>v.small))errors.push('Widths must be Outside > Large > Medium > Small.');
- if(!(v.l3>v.l2&&v.l2>v.l1))errors.push('Lengths must be Length 3 > Length 2 > Length 1.');
- if(v.l1<=v.r2)errors.push('Length 1 must be greater than Radius 2.');
- const O=v.outside/2,L=v.large/2,M=v.medium/2,S=v.small/2;
- const lead=(v.outside+.250)/2, rapid=lead+.100;
- const xR1Top=S+v.r1, xR2Out=S+v.r2, xR3In=M-v.r3;
- const dx4=L-M;
- if(dx4<=0)errors.push('Large half-width must exceed Medium half-width.');
- if(dx4>2*v.r4)errors.push('Radius 4 cannot connect the specified Medium and Large widths. Chord exceeds the diameter.');
- const radicand=v.r4*v.r4-(v.r4-dx4)*(v.r4-dx4);
- const drop4=radicand>=0?Math.sqrt(radicand):NaN, y4=v.l2+drop4;
- if(Number.isFinite(y4)&&y4>v.l3)errors.push(`Radius 4 ends at Y-${fmt(y4)}, below Length 3 Y-${fmt(v.l3)}.`);
- if(Math.abs(dx4-v.r4)<1e-7)warnings.push('Radius 4 is a full 90-degree arc.'); else warnings.push('Radius 4 is a partial R arc, matching the sample-program method.');
- const P=[];const add=(g,x,y,r=0,label='')=>P.push({g,x,y,r,label});
- add('G01',-O,-v.l3,0,'P1');add('G01',-O,0,0,'P2');add('G01',-xR1Top,0,0,'P3');add('G02',-S,-v.r1,v.r1,'P4');add('G01',-S,-(v.l1-v.r2),0,'P5');add('G02',-xR2Out,-v.l1,v.r2,'P6');add('G01',-xR3In,-v.l1,0,'P7');add('G03',-M,-(v.l1+v.r3),v.r3,'P8');add('G01',-M,-v.l2,0,'P9');add('G03',-L,-y4,v.r4,'P10');add('G01',-L,-v.l3,0,'P11');add('G01',L,-v.l3,0,'P12');add('G01',L,-y4,0,'P13');add('G03',M,-v.l2,v.r4,'P14');add('G01',M,-(v.l1+v.r3),0,'P15');add('G03',xR3In,-v.l1,v.r3,'P16');add('G01',xR2Out,-v.l1,0,'P17');add('G02',S,-(v.l1-v.r2),v.r2,'P18');add('G01',S,-v.r1,0,'P19');add('G02',xR1Top,0,v.r1,'P20');add('G01',O,0,0,'P21');add('G01',O,-v.l3,0,'P22');
- const arcChecks=[];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(!b.r)continue;const chord=Math.hypot(b.x-a.x,b.y-a.y);const ok=chord<=2*b.r+1e-7;arcChecks.push({name:`${b.label} ${b.g} R${fmt(b.r)}`,value:`chord ${fmt(chord)} <= diameter ${fmt(2*b.r)}`,ok});if(!ok)errors.push(`${b.label} arc chord is larger than its diameter.`)}
- // Tangency rules proven by the sample topology for R1-R3. R4 follows the sample's partial-R endpoint method.
- const checks=[{name:'P1 outside half-width',value:`${fmt(v.outside)} / 2 = ${fmt(O)}`,ok:true},{name:'Medium half-width',value:`${fmt(v.medium)} / 2 = ${fmt(M)}`,ok:true},{name:'R3 start X',value:`${fmt(M)} - ${fmt(v.r3)} = ${fmt(xR3In)}`,ok:true},{name:'R3 end X',value:`Medium / 2 = ${fmt(M)}`,ok:true},{name:'Large half-width',value:`${fmt(v.large)} / 2 = ${fmt(L)}`,ok:true},{name:'R4 horizontal change',value:`${fmt(L)} - ${fmt(M)} = ${fmt(dx4)}`,ok:dx4>0},{name:'R4 vertical drop',value:Number.isFinite(drop4)?fmt(drop4):'INVALID',ok:Number.isFinite(drop4)},{name:'R4 end Y',value:Number.isFinite(y4)?`-${fmt(y4)}`:'INVALID',ok:Number.isFinite(y4)&&y4<=v.l3},{name:'G41 lead-in present',value:`X-${fmt(lead)}`,ok:true},{name:'Z depth variable',value:'Z-#15',ok:true},...arcChecks];
- const audit=[['P1 left outside bottom',`X = -Outside/2 = -${fmt(O)}, Y = -Length3 = -${fmt(v.l3)}`],['P3 R1 start',`X = -(Small/2 + R1) = -${fmt(xR1Top)}, Y = 0`],['P4 R1 end',`X = -Small/2 = -${fmt(S)}, Y = -R1 = -${fmt(v.r1)}`],['P5 R2 start',`X = -${fmt(S)}, Y = -(Length1-R2) = -${fmt(v.l1-v.r2)}`],['P6 R2 end',`X = -(Small/2+R2) = -${fmt(xR2Out)}, Y = -Length1 = -${fmt(v.l1)}`],['P7 R3 start',`X = -(Medium/2-R3) = -${fmt(xR3In)}, Y = -${fmt(v.l1)}`],['P8 R3 end',`X = -Medium/2 = -${fmt(M)}, Y = -(Length1+R3) = -${fmt(v.l1+v.r3)}`],['P9 R4 start',`X = -Medium/2 = -${fmt(M)}, Y = -Length2 = -${fmt(v.l2)}`],['P10 R4 end',`X = -Large/2 = -${fmt(L)}, Y = -(Length2+R4 drop) = -${fmt(y4)}`]];
- return {v,O,L,M,S,lead,rapid,P,checks,audit,errors,warnings,y4};
-}
-function generate(){const c=calc();if(c.errors.length){$('#status').className='status bad';$('#status').textContent=c.errors.join(' ');$('#checks').innerHTML=c.checks.map(renderCheck).join('');$('#audit').innerHTML=c.audit.map(x=>`<div class="row"><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');return null}
- let n=c.v.seq,lines=[],line=s=>{lines.push(`N${n} ${s}`);n+=c.v.step};
- line('G99 E#100 % 1/4 X 90 COUNTERSINK');line('G40 T#101 M6 & S#102 M33');line(`G X-${fmt(c.rapid)} Y-${fmt(c.v.l3)} Z3.`);line('G1 Z.1 F100');line('G1 Z-#15 F#40');line(`G01 G41 X-${fmt(c.lead)}`);
- c.P.forEach((p,i)=>{let s=`${p.g} X${fmt(p.x)} Y${fmt(p.y)}`;if(p.r)s+=` R${fmt(p.r)}`;if(i===11)s+=' F100';if(i===12)s+=' F#40';line(s)});
- line(`G01 G40 X${fmt(c.lead)} F100`);line('G Z3 M9');line('G99 M72');$('#code').value=lines.join('\n');
- $('#status').className='status '+(c.warnings.length?'warn':'');$('#status').textContent=`All ${c.checks.filter(x=>x.ok).length} programmed-geometry checks passed. ${c.warnings.join(' ')}`;
- $('#checks').innerHTML=c.checks.map(renderCheck).join('');$('#audit').innerHTML=c.audit.map(x=>`<div class="row"><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');draw(c);return $('#code').value;
-}
-function renderCheck(x){return `<div class="row"><span>${esc(x.name)}</span><span class="${x.ok?'pass':'fail'}">${x.ok?'PASS':'FAIL'}: ${esc(x.value)}</span></div>`}
-function arcCenter(a,b,r,cw){const dx=b.x-a.x,dy=b.y-a.y,q=Math.hypot(dx,dy),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,h=Math.sqrt(Math.max(0,r*r-q*q/4)),ux=-dy/q,uy=dx/q;const c1={x:mx+ux*h,y:my+uy*h},c2={x:mx-ux*h,y:my-uy*h};const cross=c=>(a.x-c.x)*(b.y-c.y)-(a.y-c.y)*(b.x-c.x);return (cw?(cross(c1)<0):(cross(c1)>0))?c1:c2}
-function draw(c){const svg=$('#view'),W=760,H=620,pad=55,xmax=Math.max(c.rapid,c.O)+.1,xmin=-xmax,ymin=-c.v.l3-.08,ymax=.08,sc=Math.min((W-2*pad)/(xmax-xmin),(H-2*pad)/(ymax-ymin)),X=x=>pad+(x-xmin)*sc,Y=y=>pad+(ymax-y)*sc;let d='';c.P.forEach((p,i)=>{if(i===0)d+=`M ${X(p.x)} ${Y(p.y)}`;else if(!p.r)d+=` L ${X(p.x)} ${Y(p.y)}`;else{const a=c.P[i-1],ctr=arcCenter(a,p,p.r,p.g==='G02');let a1=Math.atan2(a.y-ctr.y,a.x-ctr.x),a2=Math.atan2(p.y-ctr.y,p.x-ctr.x),delta=a2-a1;if(p.g==='G02'){while(delta>=0)delta-=Math.PI*2}else{while(delta<=0)delta+=Math.PI*2}const large=Math.abs(delta)>Math.PI?1:0,sweep=p.g==='G02'?1:0;d+=` A ${p.r*sc} ${p.r*sc} 0 ${large} ${sweep} ${X(p.x)} ${Y(p.y)}`}});
- let labels=c.P.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3.5" fill="#ffd166"/><text x="${X(p.x)+6}" y="${Y(p.y)-7}" fill="#f2f5f8" font-size="11">${p.label}</text>`).join('');
- svg.innerHTML=`<line x1="${X(0)}" y1="20" x2="${X(0)}" y2="600" stroke="#38c878" stroke-dasharray="6 5"/><line x1="20" y1="${Y(0)}" x2="740" y2="${Y(0)}" stroke="#ff5e6c"/><path d="${d}" fill="none" stroke="#4b9cff" stroke-width="3"/>${labels}`;
-}
-async function copyCode(){const code=generate();if(!code)return;try{await navigator.clipboard.writeText(code)}catch(e){$('#code').focus();$('#code').select();document.execCommand('copy')}$('#status').textContent+=' Program copied.'}
-$('#copy').addEventListener('click',copyCode);$('#check').addEventListener('click',generate);specs.forEach(s=>$('#'+s[0]).addEventListener('input',generate));generate();
-})();
-</script></body></html>
+<body>
+
+  <div class="top-bar">
+    <button class="theme-btn" id="themeToggle" type="button">Light Theme</button>
+  </div>
+
+  <h1>PPH Calculator</h1>
+
+  <div class="calculator-card">
+    <div class="time-row">
+      <div>
+        <label for="hours">Hours</label>
+        <input type="number" id="hours" value="0" min="0" step="1" inputmode="numeric">
+      </div>
+      <div>
+        <label for="minutes">Minutes</label>
+        <input type="number" id="minutes" value="0" min="0" step="1" inputmode="numeric">
+      </div>
+      <div>
+        <label for="seconds">Seconds</label>
+        <input type="number" id="seconds" value="0" min="0" step="1" inputmode="numeric">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="efficiency-header">
+        <label for="efficiency">Efficiency (%)</label>
+        <button type="button" class="status-pill status-green" id="efficiencyBadge" title="Tap for Shop Floor Efficiency Guide">
+          <span class="dot"></span>
+          <span id="badgeText">Ideal Flow (Tap for Guide)</span>
+        </button>
+      </div>
+      <input type="number" id="efficiency" value="85" min="1" max="100" step="1" inputmode="numeric">
+
+      <div class="guide-drawer" id="guideDrawer">
+        <div class="guide-header">
+          <span class="guide-title">Shop Floor Efficiency Guide</span>
+          <button type="button" class="guide-close" id="closeGuide" aria-label="Close guide">&times;</button>
+        </div>
+
+        <div class="guide-tier tier-green">
+          <strong>100% – 85% | Ideal Flow (51–60 min/hr)</strong>
+          <p>Smooth, continuous running. Only normal personal breaks, routine in-process checks, and standard part loading/unloading.</p>
+        </div>
+
+        <div class="guide-tier tier-yellow">
+          <strong>84% – 70% | Moderate Interruptions (42–50 min/hr)</strong>
+          <p>Steady running with expected shop delays: proving out programs, adjusting fixture/tool offsets, waiting on QC gages, or deburring.</p>
+        </div>
+
+        <div class="guide-tier tier-red">
+          <strong>Below 70% | Major Delays (&lt;42 min/hr)</strong>
+          <p>Heavy disruption: machine alarms, broken tools, fixture rework, long setups eating into run time, or high scrap/rework.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label for="quantity">Quantity</label>
+      <input type="number" id="quantity" value="0" min="0" step="1" inputmode="numeric">
+    </div>
+
+    <div class="field-group">
+      <label for="shiftHrs">Shift Hrs</label>
+      <input type="number" id="shiftHrs" value="0" min="0" step="0.5" inputmode="decimal">
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">PPH @ 100%</div>
+      <div class="result-value val-blue" id="pph100">0.00</div>
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">Actual PPH</div>
+      <div class="result-value val-green" id="actualPph">0.00</div>
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">Job Hours</div>
+      <div class="result-value val-blue" id="jobHours">--</div>
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">Shift Qty</div>
+      <div class="result-value val-green" id="shiftQty">--</div>
+    </div>
+
+    <div class="footer-note">Auto-calculates as values are entered</div>
+  </div>
+
+  <script>
+    const hoursInput = document.getElementById('hours');
+    const minutesInput = document.getElementById('minutes');
+    const secondsInput = document.getElementById('seconds');
+    const efficiencyInput = document.getElementById('efficiency');
+    const quantityInput = document.getElementById('quantity');
+    const shiftHrsInput = document.getElementById('shiftHrs');
+
+    const pph100El = document.getElementById('pph100');
+    const actualPphEl = document.getElementById('actualPph');
+    const jobHoursEl = document.getElementById('jobHours');
+    const shiftQtyEl = document.getElementById('shiftQty');
+
+    const efficiencyBadge = document.getElementById('efficiencyBadge');
+    const badgeText = document.getElementById('badgeText');
+    const guideDrawer = document.getElementById('guideDrawer');
+    const closeGuide = document.getElementById('closeGuide');
+    const themeToggle = document.getElementById('themeToggle');
+    const themeColorMeta = document.getElementById('themeColorMeta');
+
+    // Auto-select full text on focus/click so user never needs to backspace
+    const allInputs = document.querySelectorAll('input[type="number"]');
+    allInputs.forEach(input => {
+      input.addEventListener('focus', function() {
+        this.select();
+      });
+      // Mobile Safari / Chrome touch fix to ensure selection holds on tap
+      input.addEventListener('mouseup', function(e) {
+        e.preventDefault();
+      });
+    });
+
+    // Prevent mouse scroll wheel from accidentally spinning numbers while hovering
+    allInputs.forEach(input => {
+      input.addEventListener('wheel', function(e) {
+        e.preventDefault();
+      }, { passive: false });
+    });
+
+    // Toggle Shop Floor Efficiency Guide when clicking Green/Yellow/Red pill
+    efficiencyBadge.addEventListener('click', () => {
+      guideDrawer.classList.toggle('open');
+    });
+
+    closeGuide.addEventListener('click', () => {
+      guideDrawer.classList.remove('open');
+    });
+
+    // Update badge color & label based on efficiency %
+    function updateEfficiencyStatus(eff) {
+      efficiencyBadge.classList.remove('status-green', 'status-yellow', 'status-red');
+
+      if (eff >= 85) {
+        efficiencyBadge.classList.add('status-green');
+        badgeText.textContent = 'Ideal Flow (Guide)';
+      } else if (eff >= 70) {
+        efficiencyBadge.classList.add('status-yellow');
+        badgeText.textContent = 'Interruptions (Guide)';
+      } else {
+        efficiencyBadge.classList.add('status-red');
+        badgeText.textContent = 'Major Delays (Guide)';
+      }
+    }
+
+    function calculate() {
+      const h = parseFloat(hoursInput.value) || 0;
+      const m = parseFloat(minutesInput.value) || 0;
+      const s = parseFloat(secondsInput.value) || 0;
+      const effRaw = efficiencyInput.value.trim();
+      const eff = effRaw === '' ? 85 : (parseFloat(effRaw) || 0);
+      const qty = parseFloat(quantityInput.value) || 0;
+      const shiftHrs = parseFloat(shiftHrsInput.value) || 0;
+
+      updateEfficiencyStatus(eff);
+
+      const totalHoursPerPart = h + (m / 60) + (s / 3600);
+
+      if (totalHoursPerPart > 0) {
+        const pph100 = 1 / totalHoursPerPart;
+        const actualPph = pph100 * (eff / 100);
+
+        pph100El.textContent = pph100.toFixed(2);
+        actualPphEl.textContent = actualPph.toFixed(2);
+
+        if (qty > 0 && actualPph > 0) {
+          jobHoursEl.textContent = (qty / actualPph).toFixed(2);
+        } else {
+          jobHoursEl.textContent = '--';
+        }
+
+        if (shiftHrs > 0 && actualPph > 0) {
+          shiftQtyEl.textContent = Math.floor(shiftHrs * actualPph);
+        } else {
+          shiftQtyEl.textContent = '--';
+        }
+      } else {
+        pph100El.textContent = '0.00';
+        actualPphEl.textContent = '0.00';
+        jobHoursEl.textContent = '--';
+        shiftQtyEl.textContent = '--';
+      }
+    }
+
+    // Listen to all inputs
+    allInputs.forEach(input => {
+      input.addEventListener('input', calculate);
+    });
+
+    // If user clears Efficiency and leaves it blank, restore 85 default on blur
+    efficiencyInput.addEventListener('blur', function() {
+      if (this.value.trim() === '') {
+        this.value = '85';
+        calculate();
+      }
+    });
+
+    // Theme toggle
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('light-theme');
+      const isLight = document.body.classList.contains('light-theme');
+      themeToggle.textContent = isLight ? 'Dark Theme' : 'Light Theme';
+      themeColorMeta.setAttribute('content', isLight ? '#f4f6f8' : '#121212');
+    });
+
+    // Initial run
+    calculate();
+  </script>
+</body>
+</html>
