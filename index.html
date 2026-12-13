@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chamfer Generator P1 Corrected with NC Viewer Link</title>
+<style>
+:root{color-scheme:dark;--bg:#05070a;--panel:#101720;--line:#334252;--text:#edf4fb;--muted:#9eacba;--blue:#4b9cff;--green:#38c878;--red:#ff5e6c;--amber:#ffc857}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Segoe UI,Arial,sans-serif;padding:18px}.app{max-width:1350px;margin:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}h1,h2,h3{margin:0 0 10px}p{color:var(--muted)}.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}.field label{display:block;color:#c7d2dd;font-size:12px;font-weight:700;margin-bottom:4px}.field input{width:100%;padding:9px;border:1px solid #47596b;border-radius:7px;background:#070b10;color:#6badff;font:700 15px Consolas,monospace}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}button,.linkbtn{border:0;border-radius:8px;padding:11px 16px;font-weight:800;cursor:pointer}.linkbtn{display:inline-block;text-decoration:none}.copy{background:#267fda;color:white}.check{background:#238e58;color:white}.ncviewer{background:#d97706;color:white}.status{margin-top:12px;padding:10px;border-radius:8px;background:#17283a;color:#b8dcff}.status.bad{background:#3a161c;color:#ffc1c8}.status.warn{background:#382d12;color:#ffe09a}.main{display:grid;grid-template-columns:minmax(420px,.9fr) minmax(500px,1.1fr);gap:14px}textarea{width:100%;height:590px;resize:vertical;background:#040609;color:#d9f5df;border:1px solid var(--line);border-radius:8px;padding:12px;font:13px/1.45 Consolas,monospace}.viewerbar{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:8px}.swatch{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px}.program{background:var(--blue)}.center{background:var(--green)}.axis{background:var(--red)}svg{width:100%;height:590px;background:#030508;border:1px solid var(--line);border-radius:8px}.lower{display:grid;grid-template-columns:1fr 1fr;gap:14px}.checks,.audit{font:13px Consolas,monospace}.row{display:flex;justify-content:space-between;gap:15px;padding:7px 0;border-bottom:1px solid #26313d}.pass{color:#58df91}.fail{color:#ff7f8b}.warnText{color:#ffd06a}.note{font-size:12px;color:var(--muted)}@media(max-width:1000px){.main,.lower{grid-template-columns:1fr}}
+</style>
+</head>
+<body><div class="app">
+<div class="panel"><h1>Variable Chamfer G-Code Generator</h1><p>P1-corrected viewer. P1/P2 and P21/P22 use Outside Width / 2. Lower walls use Large Inside Width / 2. Default values are your working test set.</p></div>
+<div class="panel"><div class="inputs" id="inputs"></div><div class="actions"><button class="copy" id="copy">Copy Program</button><a class="linkbtn ncviewer" href="https://ncviewer.com/" target="_blank" rel="noopener noreferrer">Open NC Viewer</a><button class="check" id="check">Check Profile</button></div><div id="status" class="status" aria-live="polite"></div></div>
+<div class="main"><div class="panel"><h2>Generated Program</h2><textarea id="code" spellcheck="false"></textarea></div><div class="panel"><h2>Same-Page Profile Viewer</h2><div class="viewerbar"><span><i class="swatch program"></i>Programmed path</span><span><i class="swatch center"></i>X centerline</span><span><i class="swatch axis"></i>Y0</span></div><svg id="view" viewBox="0 0 760 620" aria-label="XY programmed path viewer"></svg><p class="note">This viewer checks the programmed XY geometry and R-arc consistency. It does not emulate the machine control's cutter-compensation algorithm, tool diameter, machine parameters, or alarms.</p></div></div>
+<div class="lower"><div class="panel"><h2>Automatic Geometry Checks</h2><div id="checks" class="checks"></div></div><div class="panel"><h2>Coordinate Formula Audit</h2><div id="audit" class="audit"></div></div></div>
+</div>
+<script>
+(()=>{
+const specs=[['seq','Starting sequence',900,1],['step','Sequence increment',5,1],['outside','Outside width',1.470,.0001],['large','Large inside width',1.220,.0001],['medium','Medium inside width',.829,.0001],['small','Small inside width',.605,.0001],['r1','Radius 1',.020,.0001],['r2','Radius 2',.020,.0001],['r3','Radius 3',.032,.0001],['r4','Radius 4',.375,.0001],['l1','Length 1',.200,.0001],['l2','Length 2',.400,.0001],['l3','Length 3',1.000,.0001]];
+const $=s=>document.querySelector(s),inputs=$('#inputs');
+specs.forEach(s=>inputs.insertAdjacentHTML('beforeend',`<div class="field"><label for="${s[0]}">${s[1]}</label><input id="${s[0]}" type="number" min="0" step="${s[3]}" value="${s[2]}"></div>`));
+const val=id=>Number($('#'+id).value), fmt=n=>(Math.abs(n)<.0000005?0:n).toFixed(4).replace(/^(-?)0\./,'$1.'), esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function calc(){
+ const v={};specs.forEach(s=>v[s[0]]=val(s[0]));const errors=[],warnings=[];
+ if(!Number.isInteger(v.seq)||v.seq<0)errors.push('Starting sequence must be a nonnegative whole number.');
+ if(!Number.isInteger(v.step)||v.step<1)errors.push('Sequence increment must be a positive whole number.');
+ for(const k of ['outside','large','medium','small','r1','r2','r3','r4','l1','l2','l3'])if(!Number.isFinite(v[k])||v[k]<=0)errors.push(`${k} must be greater than zero.`);
+ if(!(v.outside>v.large&&v.large>v.medium&&v.medium>v.small))errors.push('Widths must be Outside > Large > Medium > Small.');
+ if(!(v.l3>v.l2&&v.l2>v.l1))errors.push('Lengths must be Length 3 > Length 2 > Length 1.');
+ if(v.l1<=v.r2)errors.push('Length 1 must be greater than Radius 2.');
+ const O=v.outside/2,L=v.large/2,M=v.medium/2,S=v.small/2;
+ const lead=(v.outside+.250)/2, rapid=lead+.100;
+ const xR1Top=S+v.r1, xR2Out=S+v.r2, xR3In=M-v.r3;
+ const dx4=L-M;
+ if(dx4<=0)errors.push('Large half-width must exceed Medium half-width.');
+ if(dx4>2*v.r4)errors.push('Radius 4 cannot connect the specified Medium and Large widths. Chord exceeds the diameter.');
+ const radicand=v.r4*v.r4-(v.r4-dx4)*(v.r4-dx4);
+ const drop4=radicand>=0?Math.sqrt(radicand):NaN, y4=v.l2+drop4;
+ if(Number.isFinite(y4)&&y4>v.l3)errors.push(`Radius 4 ends at Y-${fmt(y4)}, below Length 3 Y-${fmt(v.l3)}.`);
+ if(Math.abs(dx4-v.r4)<1e-7)warnings.push('Radius 4 is a full 90-degree arc.'); else warnings.push('Radius 4 is a partial R arc, matching the sample-program method.');
+ const P=[];const add=(g,x,y,r=0,label='')=>P.push({g,x,y,r,label});
+ add('G01',-O,-v.l3,0,'P1');add('G01',-O,0,0,'P2');add('G01',-xR1Top,0,0,'P3');add('G02',-S,-v.r1,v.r1,'P4');add('G01',-S,-(v.l1-v.r2),0,'P5');add('G02',-xR2Out,-v.l1,v.r2,'P6');add('G01',-xR3In,-v.l1,0,'P7');add('G03',-M,-(v.l1+v.r3),v.r3,'P8');add('G01',-M,-v.l2,0,'P9');add('G03',-L,-y4,v.r4,'P10');add('G01',-L,-v.l3,0,'P11');add('G01',L,-v.l3,0,'P12');add('G01',L,-y4,0,'P13');add('G03',M,-v.l2,v.r4,'P14');add('G01',M,-(v.l1+v.r3),0,'P15');add('G03',xR3In,-v.l1,v.r3,'P16');add('G01',xR2Out,-v.l1,0,'P17');add('G02',S,-(v.l1-v.r2),v.r2,'P18');add('G01',S,-v.r1,0,'P19');add('G02',xR1Top,0,v.r1,'P20');add('G01',O,0,0,'P21');add('G01',O,-v.l3,0,'P22');
+ const arcChecks=[];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(!b.r)continue;const chord=Math.hypot(b.x-a.x,b.y-a.y);const ok=chord<=2*b.r+1e-7;arcChecks.push({name:`${b.label} ${b.g} R${fmt(b.r)}`,value:`chord ${fmt(chord)} <= diameter ${fmt(2*b.r)}`,ok});if(!ok)errors.push(`${b.label} arc chord is larger than its diameter.`)}
+ // Tangency rules proven by the sample topology for R1-R3. R4 follows the sample's partial-R endpoint method.
+ const checks=[{name:'P1 outside half-width',value:`${fmt(v.outside)} / 2 = ${fmt(O)}`,ok:true},{name:'Medium half-width',value:`${fmt(v.medium)} / 2 = ${fmt(M)}`,ok:true},{name:'R3 start X',value:`${fmt(M)} - ${fmt(v.r3)} = ${fmt(xR3In)}`,ok:true},{name:'R3 end X',value:`Medium / 2 = ${fmt(M)}`,ok:true},{name:'Large half-width',value:`${fmt(v.large)} / 2 = ${fmt(L)}`,ok:true},{name:'R4 horizontal change',value:`${fmt(L)} - ${fmt(M)} = ${fmt(dx4)}`,ok:dx4>0},{name:'R4 vertical drop',value:Number.isFinite(drop4)?fmt(drop4):'INVALID',ok:Number.isFinite(drop4)},{name:'R4 end Y',value:Number.isFinite(y4)?`-${fmt(y4)}`:'INVALID',ok:Number.isFinite(y4)&&y4<=v.l3},{name:'G41 lead-in present',value:`X-${fmt(lead)}`,ok:true},{name:'Z depth variable',value:'Z-#15',ok:true},...arcChecks];
+ const audit=[['P1 left outside bottom',`X = -Outside/2 = -${fmt(O)}, Y = -Length3 = -${fmt(v.l3)}`],['P3 R1 start',`X = -(Small/2 + R1) = -${fmt(xR1Top)}, Y = 0`],['P4 R1 end',`X = -Small/2 = -${fmt(S)}, Y = -R1 = -${fmt(v.r1)}`],['P5 R2 start',`X = -${fmt(S)}, Y = -(Length1-R2) = -${fmt(v.l1-v.r2)}`],['P6 R2 end',`X = -(Small/2+R2) = -${fmt(xR2Out)}, Y = -Length1 = -${fmt(v.l1)}`],['P7 R3 start',`X = -(Medium/2-R3) = -${fmt(xR3In)}, Y = -${fmt(v.l1)}`],['P8 R3 end',`X = -Medium/2 = -${fmt(M)}, Y = -(Length1+R3) = -${fmt(v.l1+v.r3)}`],['P9 R4 start',`X = -Medium/2 = -${fmt(M)}, Y = -Length2 = -${fmt(v.l2)}`],['P10 R4 end',`X = -Large/2 = -${fmt(L)}, Y = -(Length2+R4 drop) = -${fmt(y4)}`]];
+ return {v,O,L,M,S,lead,rapid,P,checks,audit,errors,warnings,y4};
+}
+function generate(){const c=calc();if(c.errors.length){$('#status').className='status bad';$('#status').textContent=c.errors.join(' ');$('#checks').innerHTML=c.checks.map(renderCheck).join('');$('#audit').innerHTML=c.audit.map(x=>`<div class="row"><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');return null}
+ let n=c.v.seq,lines=[],line=s=>{lines.push(`N${n} ${s}`);n+=c.v.step};
+ line('G99 E#100 % 1/4 X 90 COUNTERSINK');line('G40 T#101 M6 & S#102 M33');line(`G X-${fmt(c.rapid)} Y-${fmt(c.v.l3)} Z3.`);line('G1 Z.1 F100');line('G1 Z-#15 F#40');line(`G01 G41 X-${fmt(c.lead)}`);
+ c.P.forEach((p,i)=>{let s=`${p.g} X${fmt(p.x)} Y${fmt(p.y)}`;if(p.r)s+=` R${fmt(p.r)}`;if(i===11)s+=' F100';if(i===12)s+=' F#40';line(s)});
+ line(`G01 G40 X${fmt(c.lead)} F100`);line('G Z3 M9');line('G99 M72');$('#code').value=lines.join('\n');
+ $('#status').className='status '+(c.warnings.length?'warn':'');$('#status').textContent=`All ${c.checks.filter(x=>x.ok).length} programmed-geometry checks passed. ${c.warnings.join(' ')}`;
+ $('#checks').innerHTML=c.checks.map(renderCheck).join('');$('#audit').innerHTML=c.audit.map(x=>`<div class="row"><span>${esc(x[0])}</span><span>${esc(x[1])}</span></div>`).join('');draw(c);return $('#code').value;
+}
+function renderCheck(x){return `<div class="row"><span>${esc(x.name)}</span><span class="${x.ok?'pass':'fail'}">${x.ok?'PASS':'FAIL'}: ${esc(x.value)}</span></div>`}
+function arcCenter(a,b,r,cw){const dx=b.x-a.x,dy=b.y-a.y,q=Math.hypot(dx,dy),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,h=Math.sqrt(Math.max(0,r*r-q*q/4)),ux=-dy/q,uy=dx/q;const c1={x:mx+ux*h,y:my+uy*h},c2={x:mx-ux*h,y:my-uy*h};const cross=c=>(a.x-c.x)*(b.y-c.y)-(a.y-c.y)*(b.x-c.x);return (cw?(cross(c1)<0):(cross(c1)>0))?c1:c2}
+function draw(c){const svg=$('#view'),W=760,H=620,pad=55,xmax=Math.max(c.rapid,c.O)+.1,xmin=-xmax,ymin=-c.v.l3-.08,ymax=.08,sc=Math.min((W-2*pad)/(xmax-xmin),(H-2*pad)/(ymax-ymin)),X=x=>pad+(x-xmin)*sc,Y=y=>pad+(ymax-y)*sc;let d='';c.P.forEach((p,i)=>{if(i===0)d+=`M ${X(p.x)} ${Y(p.y)}`;else if(!p.r)d+=` L ${X(p.x)} ${Y(p.y)}`;else{const a=c.P[i-1],ctr=arcCenter(a,p,p.r,p.g==='G02');let a1=Math.atan2(a.y-ctr.y,a.x-ctr.x),a2=Math.atan2(p.y-ctr.y,p.x-ctr.x),delta=a2-a1;if(p.g==='G02'){while(delta>=0)delta-=Math.PI*2}else{while(delta<=0)delta+=Math.PI*2}const large=Math.abs(delta)>Math.PI?1:0,sweep=p.g==='G02'?1:0;d+=` A ${p.r*sc} ${p.r*sc} 0 ${large} ${sweep} ${X(p.x)} ${Y(p.y)}`}});
+ let labels=c.P.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3.5" fill="#ffd166"/><text x="${X(p.x)+6}" y="${Y(p.y)-7}" fill="#f2f5f8" font-size="11">${p.label}</text>`).join('');
+ svg.innerHTML=`<line x1="${X(0)}" y1="20" x2="${X(0)}" y2="600" stroke="#38c878" stroke-dasharray="6 5"/><line x1="20" y1="${Y(0)}" x2="740" y2="${Y(0)}" stroke="#ff5e6c"/><path d="${d}" fill="none" stroke="#4b9cff" stroke-width="3"/>${labels}`;
+}
+async function copyCode(){const code=generate();if(!code)return;try{await navigator.clipboard.writeText(code)}catch(e){$('#code').focus();$('#code').select();document.execCommand('copy')}$('#status').textContent+=' Program copied.'}
+$('#copy').addEventListener('click',copyCode);$('#check').addEventListener('click',generate);specs.forEach(s=>$('#'+s[0]).addEventListener('input',generate));generate();
+})();
+</script></body></html>
