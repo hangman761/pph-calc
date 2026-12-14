@@ -26,6 +26,8 @@
       --btn-bg: #64b5f6;
       --btn-text: #0d1b2a;
       --guide-bg: #252525;
+      --overlay-bg: rgba(30, 34, 42, 0.78);
+      --overlay-border: rgba(77, 171, 247, 0.45);
     }
 
     body.light-theme {
@@ -44,6 +46,8 @@
       --btn-bg: #1976d2;
       --btn-text: #ffffff;
       --guide-bg: #f1f3f5;
+      --overlay-bg: rgba(255, 255, 255, 0.82);
+      --overlay-border: rgba(25, 118, 210, 0.4);
     }
 
     * {
@@ -132,7 +136,6 @@
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    /* Hide native browser number spinner arrows to prevent runaway auto-scrolling on click */
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button {
       -webkit-appearance: none;
@@ -285,13 +288,15 @@
       font-size: 0.84rem;
     }
 
-    /* Result Boxes */
+    /* Result Boxes with Translucent Formula Bubble Overlay */
     .result-box {
+      position: relative;
       border: 1.5px solid var(--box-border);
       border-radius: 12px;
       padding: 14px 16px;
       margin-bottom: 12px;
       background-color: var(--bg-color);
+      overflow: hidden;
     }
 
     .result-label {
@@ -305,16 +310,90 @@
       font-size: 1.85rem;
       font-weight: 800;
       line-height: 1.15;
+      transition: opacity 0.2s ease;
     }
 
     .val-blue { color: var(--accent-blue); }
     .val-green { color: var(--accent-green); }
 
+    /* Translucent Glass Formula Bubble */
+    .formula-overlay {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      bottom: 8px;
+      max-width: 66%;
+      background-color: var(--overlay-bg);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid var(--overlay-border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: right;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(4px) scale(0.98);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .calculator-card.show-formulas .formula-overlay {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .calculator-card.show-formulas .result-value {
+      opacity: 0.45;
+    }
+
+    .formula-rule {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--accent-blue);
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+
+    .formula-live {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Interactive Footer Trigger */
     .footer-note {
+      display: block;
+      width: 100%;
+      background: none;
+      border: 1px dashed transparent;
+      border-radius: 8px;
       text-align: center;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       color: var(--text-muted);
       margin-top: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+    }
+
+    .footer-note:hover {
+      color: var(--accent-blue);
+      border-color: var(--border-color);
+    }
+
+    .calculator-card.show-formulas .footer-note {
+      color: var(--accent-blue);
+      background-color: rgba(77, 171, 247, 0.1);
+      border-color: rgba(77, 171, 247, 0.35);
+      font-weight: 600;
     }
   </style>
 </head>
@@ -326,7 +405,7 @@
 
   <h1>PPH Calculator</h1>
 
-  <div class="calculator-card">
+  <div class="calculator-card" id="calcCard">
     <div class="time-row">
       <div>
         <label for="hours">Hours</label>
@@ -388,27 +467,46 @@
     <div class="result-box">
       <div class="result-label">PPH @ 100%</div>
       <div class="result-value val-blue" id="pph100">0.00</div>
+      <div class="formula-overlay">
+        <span class="formula-rule">1 &divide; Cycle Hrs</span>
+        <span class="formula-live" id="fPph100">Enter cycle time</span>
+      </div>
     </div>
 
     <div class="result-box">
       <div class="result-label">Actual PPH</div>
       <div class="result-value val-green" id="actualPph">0.00</div>
+      <div class="formula-overlay">
+        <span class="formula-rule">PPH 100% &times; Eff %</span>
+        <span class="formula-live" id="fActualPph">--</span>
+      </div>
     </div>
 
     <div class="result-box">
       <div class="result-label">Job Hours</div>
       <div class="result-value val-blue" id="jobHours">--</div>
+      <div class="formula-overlay">
+        <span class="formula-rule">Qty &divide; Actual PPH</span>
+        <span class="formula-live" id="fJobHours">--</span>
+      </div>
     </div>
 
     <div class="result-box">
-      <div class="result-label">Shift Qty</div>
-      <div class="result-value val-green" id="shiftQty">--</div>
+      <div class="result-label">Shifts Needed</div>
+      <div class="result-value val-green" id="shiftsNeeded">--</div>
+      <div class="formula-overlay">
+        <span class="formula-rule">Job Hrs &divide; Shift Hrs</span>
+        <span class="formula-live" id="fShiftsNeeded">--</span>
+      </div>
     </div>
 
-    <div class="footer-note">Auto-calculates as values are entered</div>
+    <button type="button" class="footer-note" id="formulaToggle" aria-expanded="false">
+      Auto-calculates as values are entered
+    </button>
   </div>
 
   <script>
+    const calcCard = document.getElementById('calcCard');
     const hoursInput = document.getElementById('hours');
     const minutesInput = document.getElementById('minutes');
     const secondsInput = document.getElementById('seconds');
@@ -419,8 +517,14 @@
     const pph100El = document.getElementById('pph100');
     const actualPphEl = document.getElementById('actualPph');
     const jobHoursEl = document.getElementById('jobHours');
-    const shiftQtyEl = document.getElementById('shiftQty');
+    const shiftsNeededEl = document.getElementById('shiftsNeeded');
 
+    const fPph100El = document.getElementById('fPph100');
+    const fActualPphEl = document.getElementById('fActualPph');
+    const fJobHoursEl = document.getElementById('fJobHours');
+    const fShiftsNeededEl = document.getElementById('fShiftsNeeded');
+
+    const formulaToggle = document.getElementById('formulaToggle');
     const efficiencyBadge = document.getElementById('efficiencyBadge');
     const badgeText = document.getElementById('badgeText');
     const guideDrawer = document.getElementById('guideDrawer');
@@ -428,26 +532,34 @@
     const themeToggle = document.getElementById('themeToggle');
     const themeColorMeta = document.getElementById('themeColorMeta');
 
-    // Auto-select full text on focus/click so user never needs to backspace
+    // Auto-select full text on focus/click
     const allInputs = document.querySelectorAll('input[type="number"]');
     allInputs.forEach(input => {
       input.addEventListener('focus', function() {
         this.select();
       });
-      // Mobile Safari / Chrome touch fix to ensure selection holds on tap
       input.addEventListener('mouseup', function(e) {
         e.preventDefault();
       });
     });
 
-    // Prevent mouse scroll wheel from accidentally spinning numbers while hovering
+    // Prevent mouse scroll wheel from accidentally spinning numbers
     allInputs.forEach(input => {
       input.addEventListener('wheel', function(e) {
         e.preventDefault();
       }, { passive: false });
     });
 
-    // Toggle Shop Floor Efficiency Guide when clicking Green/Yellow/Red pill
+    // Toggle translucent formula overlays
+    formulaToggle.addEventListener('click', () => {
+      const isShowing = calcCard.classList.toggle('show-formulas');
+      formulaToggle.setAttribute('aria-expanded', isShowing);
+      formulaToggle.textContent = isShowing
+        ? 'Showing live formulas (tap to hide)'
+        : 'Auto-calculates as values are entered';
+    });
+
+    // Toggle Shop Floor Efficiency Guide
     efficiencyBadge.addEventListener('click', () => {
       guideDrawer.classList.toggle('open');
     });
@@ -456,7 +568,6 @@
       guideDrawer.classList.remove('open');
     });
 
-    // Update badge color & label based on efficiency %
     function updateEfficiencyStatus(eff) {
       efficiencyBadge.classList.remove('status-green', 'status-yellow', 'status-red');
 
@@ -488,35 +599,49 @@
       if (totalHoursPerPart > 0) {
         const pph100 = 1 / totalHoursPerPart;
         const actualPph = pph100 * (eff / 100);
+        const cycleHrsStr = totalHoursPerPart.toFixed(3).replace(/\.?0+$/, '');
 
         pph100El.textContent = pph100.toFixed(2);
+        fPph100El.textContent = `1 ÷ ${cycleHrsStr}h = ${pph100.toFixed(2)}`;
+
         actualPphEl.textContent = actualPph.toFixed(2);
+        fActualPphEl.textContent = `${pph100.toFixed(2)} × ${eff}% = ${actualPph.toFixed(2)}`;
 
         if (qty > 0 && actualPph > 0) {
-          jobHoursEl.textContent = (qty / actualPph).toFixed(2);
+          const jobHrs = qty / actualPph;
+          jobHoursEl.textContent = jobHrs.toFixed(2);
+          fJobHoursEl.textContent = `${qty} ÷ ${actualPph.toFixed(2)} = ${jobHrs.toFixed(2)}h`;
+
+          if (shiftHrs > 0) {
+            const shifts = jobHrs / shiftHrs;
+            shiftsNeededEl.textContent = `${shifts.toFixed(2)} Shifts`;
+            fShiftsNeededEl.textContent = `${jobHrs.toFixed(2)}h ÷ ${shiftHrs}h = ${shifts.toFixed(2)}`;
+          } else {
+            shiftsNeededEl.textContent = '--';
+            fShiftsNeededEl.textContent = 'Enter Shift Hrs';
+          }
         } else {
           jobHoursEl.textContent = '--';
-        }
-
-        if (shiftHrs > 0 && actualPph > 0) {
-          shiftQtyEl.textContent = Math.floor(shiftHrs * actualPph);
-        } else {
-          shiftQtyEl.textContent = '--';
+          fJobHoursEl.textContent = 'Enter Quantity';
+          shiftsNeededEl.textContent = '--';
+          fShiftsNeededEl.textContent = 'Enter Qty & Shift Hrs';
         }
       } else {
         pph100El.textContent = '0.00';
+        fPph100El.textContent = 'Enter cycle time';
         actualPphEl.textContent = '0.00';
+        fActualPphEl.textContent = '--';
         jobHoursEl.textContent = '--';
-        shiftQtyEl.textContent = '--';
+        fJobHoursEl.textContent = '--';
+        shiftsNeededEl.textContent = '--';
+        fShiftsNeededEl.textContent = '--';
       }
     }
 
-    // Listen to all inputs
     allInputs.forEach(input => {
       input.addEventListener('input', calculate);
     });
 
-    // If user clears Efficiency and leaves it blank, restore 85 default on blur
     efficiencyInput.addEventListener('blur', function() {
       if (this.value.trim() === '') {
         this.value = '85';
@@ -524,7 +649,6 @@
       }
     });
 
-    // Theme toggle
     themeToggle.addEventListener('click', () => {
       document.body.classList.toggle('light-theme');
       const isLight = document.body.classList.contains('light-theme');
@@ -532,7 +656,6 @@
       themeColorMeta.setAttribute('content', isLight ? '#f4f6f8' : '#121212');
     });
 
-    // Initial run
     calculate();
   </script>
 </body>
