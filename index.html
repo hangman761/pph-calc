@@ -1,15 +1,662 @@
-if (shiftHrs > 0) {
-  const shifts = jobHrs / shiftHrs;
-  let wholeShifts = Math.floor(shifts);
-  let remMins = Math.round((shifts - wholeShifts) * shiftHrs * 60);
-  if (remMins >= Math.round(shiftHrs * 60)) {
-    wholeShifts += 1;
-    remMins = 0;
-  }
-  const shiftWord = wholeShifts === 1 ? 'shift' : 'shifts';
-  const shiftsBreakdown = remMins > 0 ? `${wholeShifts} ${shiftWord}, ${remMins} min` : `${wholeShifts} ${shiftWord}`;
-  const pcsPerShift = actualPph * shiftHrs;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PPH Calc">
+  <meta name="theme-color" content="#121212" id="themeColorMeta">
+  <title>PPH Calculator</title>
+  <style>
+    :root {
+      --bg-color: #121212;
+      --card-bg: #1e1e1e;
+      --border-color: #333333;
+      --text-main: #ffffff;
+      --text-muted: #b0b0b0;
+      --input-bg: #2a2a2a;
+      --input-border: #444444;
+      --accent-blue: #4dabf7;
+      --accent-green: #2ecc71;
+      --accent-yellow: #f1c40f;
+      --accent-red: #e74c3c;
+      --box-border: #2196f3;
+      --btn-bg: #64b5f6;
+      --btn-text: #0d1b2a;
+      --guide-bg: #252525;
+      --overlay-bg: rgba(30, 34, 42, 0.78);
+      --overlay-border: rgba(77, 171, 247, 0.45);
+    }
 
-  shiftsNeededEl.textContent = shifts.toFixed(2);
-  fShiftsNeededEl.textContent = `${shiftsBreakdown} (${jobHrs.toFixed(2)} ÷ ${shiftHrs}) • ${pcsPerShift.toFixed(1)} pcs/shift`;
-}
+    body.light-theme {
+      --bg-color: #f4f6f8;
+      --card-bg: #ffffff;
+      --border-color: #dcdcdc;
+      --text-main: #1a1a1a;
+      --text-muted: #555555;
+      --input-bg: #f9fafb;
+      --input-border: #cccccc;
+      --accent-blue: #1976d2;
+      --accent-green: #1e8449;
+      --accent-yellow: #b7950b;
+      --accent-red: #c0392b;
+      --box-border: #2196f3;
+      --btn-bg: #1976d2;
+      --btn-text: #ffffff;
+      --guide-bg: #f1f3f5;
+      --overlay-bg: rgba(255, 255, 255, 0.82);
+      --overlay-border: rgba(25, 118, 210, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+    }
+
+    .theme-btn {
+      background-color: var(--btn-bg);
+      color: var(--btn-text);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    .calculator-card {
+      width: 100%;
+      max-width: 540px;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .time-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    input[type="number"] {
+      width: 100%;
+      background-color: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid var(--input-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1.15rem;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--box-border);
+      box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.25);
+    }
+
+    /* Efficiency Row & Status Pill */
+    .efficiency-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .efficiency-header label {
+      margin-bottom: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      user-select: none;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .status-pill:active {
+      transform: scale(0.97);
+    }
+
+    .status-pill .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .status-green {
+      background-color: rgba(46, 204, 113, 0.16);
+      color: var(--accent-green);
+      border-color: rgba(46, 204, 113, 0.45);
+    }
+    .status-green .dot {
+      background-color: var(--accent-green);
+    }
+
+    .status-yellow {
+      background-color: rgba(241, 196, 15, 0.16);
+      color: var(--accent-yellow);
+      border-color: rgba(241, 196, 15, 0.45);
+    }
+    .status-yellow .dot {
+      background-color: var(--accent-yellow);
+    }
+
+    .status-red {
+      background-color: rgba(231, 76, 60, 0.16);
+      color: var(--accent-red);
+      border-color: rgba(231, 76, 60, 0.45);
+    }
+    .status-red .dot {
+      background-color: var(--accent-red);
+    }
+
+    /* Collapsible Shop Floor Efficiency Guide Drawer */
+    .guide-drawer {
+      display: none;
+      background-color: var(--guide-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .guide-drawer.open {
+      display: block;
+    }
+
+    .guide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .guide-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-main);
+    }
+
+    .guide-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .guide-tier {
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      border-left: 4px solid transparent;
+      background-color: var(--card-bg);
+    }
+
+    .guide-tier:last-child {
+      margin-bottom: 0;
+    }
+
+    .tier-green { border-left-color: var(--accent-green); }
+    .tier-yellow { border-left-color: var(--accent-yellow); }
+    .tier-red { border-left-color: var(--accent-red); }
+
+    .guide-tier strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .tier-green strong { color: var(--accent-green); }
+    .tier-yellow strong { color: var(--accent-yellow); }
+    .tier-red strong { color: var(--accent-red); }
+
+    .guide-tier p {
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    /* Result Boxes with Translucent Formula Bubble Overlay */
+    .result-box {
+      position: relative;
+      border: 1.5px solid var(--box-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background-color: var(--bg-color);
+      overflow: hidden;
+    }
+
+    .result-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .result-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1.15;
+      transition: opacity 0.2s ease;
+    }
+
+    .val-blue { color: var(--accent-blue); }
+    .val-green { color: var(--accent-green); }
+
+    /* Translucent Glass Formula Bubble */
+    .formula-overlay {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      bottom: 8px;
+      max-width: 66%;
+      background-color: var(--overlay-bg);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid var(--overlay-border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: right;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(4px) scale(0.98);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .calculator-card.show-formulas .formula-overlay {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .calculator-card.show-formulas .result-value {
+      opacity: 0.45;
+    }
+
+    .formula-rule {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--accent-blue);
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+
+    .formula-live {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Interactive Footer Trigger */
+    .footer-note {
+      display: block;
+      width: 100%;
+      background: none;
+      border: 1px dashed transparent;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+    }
+
+    .footer-note:hover {
+      color: var(--accent-blue);
+      border-color: var(--border-color);
+    }
+
+    .calculator-card.show-formulas .footer-note {
+      color: var(--accent-blue);
+      background-color: rgba(77, 171, 247, 0.1);
+      border-color: rgba(77, 171, 247, 0.35);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <button class="theme-btn" id="themeToggle" type="button">Light Theme</button>
+  </div>
+
+  <h1>PPH Calculator</h1>
+
+  <div class="calculator-card" id="calcCard">
+    <div class="time-row">
+      <div>
+        <label for="hours">Hours</label>
+        <input type="number" id="hours" value="0" min="0" step="1" inputmode="numeric">
+      </div>
+      <div>
+        <label for="minutes">Minutes</label>
+        <input type="number" id="minutes" value="0" min="0" step="1" inputmode="numeric">
+      </div>
+      <div>
+        <label for="seconds">Seconds</label>
+        <input type="number" id="seconds" value="0" min="0" step="1" inputmode="numeric">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="efficiency-header">
+        <label for="efficiency">Efficiency (%)</label>
+        <button type="button" class="status-pill status-green" id="efficiencyBadge" title="Tap for Shop Floor Efficiency Guide">
+          <span class="dot"></span>
+          <span id="badgeText">Ideal Flow (Tap for Guide)</span>
+        </button>
+      </div>
+      <input type="number" id="efficiency" value="85" min="1" max="100" step="1" inputmode="numeric">
+
+      <div class="guide-drawer" id="guideDrawer">
+        <div class="guide-header">
+          <span class="guide-title">Shop Floor Efficiency Guide</span>
+          <button type="button" class="guide-close" id="closeGuide" aria-label="Close guide">&times;</button>
+        </div>
+
+        <div class="guide-tier tier-green">
+          <strong>100% – 85% | Ideal Flow (51–60 min/hr)</strong>
+          <p>Smooth, continuous running. Only normal personal breaks, routine in-process checks, and standard part loading/unloading.</p>
+        </div>
+
+        <div class="guide-tier tier-yellow">
+          <strong>84% – 70% | Moderate Interruptions (42–50 min/hr)</strong>
+          <p>Steady running with expected shop delays: proving out programs, adjusting fixture/tool offsets, waiting on QC gages, or deburring.</p>
+        </div>
+
+        <div class="guide-tier tier-red">
+          <strong>Below 70% | Major Delays (&lt;42 min/hr)</strong>
+          <p>Heavy disruption: machine alarms, broken tools, fixture rework, long setups eating into run time, or high scrap/rework.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label for="quantity">Quantity</label>
+      <input type="number" id="quantity" value="0" min="0" step="1" inputmode="numeric">
+    </div>
+
+    <div class="field-group">
+      <label for="shiftHrs">Shift Hrs</label>
+      <input type="number" id="shiftHrs" value="0" min="0" step="0.5" inputmode="decimal">
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">PPH @ 100%</div>
+      <div class="result-value val-blue" id="pph100">0.00</div>
+      <div class="formula-overlay">
+        <span class="formula-rule">1 &divide; Cycle Hrs</span>
+        <span class="formula-live" id="fPph100">Enter cycle time</span>
+      </div>
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">Actual PPH</div>
+      <div class="result-value val-green" id="actualPph">0.00</div>
+      <div class="formula-overlay">
+        <span class="formula-rule">PPH 100% &times; Eff %</span>
+        <span class="formula-live" id="fActualPph">--</span>
+      </div>
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">Job Hours</div>
+      <div class="result-value val-blue" id="jobHours">--</div>
+      <div class="formula-overlay">
+        <span class="formula-rule">Qty &divide; Actual PPH</span>
+        <span class="formula-live" id="fJobHours">--</span>
+      </div>
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">Shifts Needed</div>
+      <div class="result-value val-green" id="shiftsNeeded">--</div>
+      <div class="formula-overlay">
+        <span class="formula-rule">Job Hrs &divide; Shift Hrs</span>
+        <span class="formula-live" id="fShiftsNeeded">--</span>
+      </div>
+    </div>
+
+    <button type="button" class="footer-note" id="formulaToggle" aria-expanded="false">
+      Auto-calculates as values are entered
+    </button>
+  </div>
+
+  <script>
+    const calcCard = document.getElementById('calcCard');
+    const hoursInput = document.getElementById('hours');
+    const minutesInput = document.getElementById('minutes');
+    const secondsInput = document.getElementById('seconds');
+    const efficiencyInput = document.getElementById('efficiency');
+    const quantityInput = document.getElementById('quantity');
+    const shiftHrsInput = document.getElementById('shiftHrs');
+
+    const pph100El = document.getElementById('pph100');
+    const actualPphEl = document.getElementById('actualPph');
+    const jobHoursEl = document.getElementById('jobHours');
+    const shiftsNeededEl = document.getElementById('shiftsNeeded');
+
+    const fPph100El = document.getElementById('fPph100');
+    const fActualPphEl = document.getElementById('fActualPph');
+    const fJobHoursEl = document.getElementById('fJobHours');
+    const fShiftsNeededEl = document.getElementById('fShiftsNeeded');
+
+    const formulaToggle = document.getElementById('formulaToggle');
+    const efficiencyBadge = document.getElementById('efficiencyBadge');
+    const badgeText = document.getElementById('badgeText');
+    const guideDrawer = document.getElementById('guideDrawer');
+    const closeGuide = document.getElementById('closeGuide');
+    const themeToggle = document.getElementById('themeToggle');
+    const themeColorMeta = document.getElementById('themeColorMeta');
+
+    // Auto-select full text on focus/click
+    const allInputs = document.querySelectorAll('input[type="number"]');
+    allInputs.forEach(input => {
+      input.addEventListener('focus', function() {
+        this.select();
+      });
+      input.addEventListener('mouseup', function(e) {
+        e.preventDefault();
+      });
+    });
+
+    // Prevent mouse scroll wheel from accidentally spinning numbers
+    allInputs.forEach(input => {
+      input.addEventListener('wheel', function(e) {
+        e.preventDefault();
+      }, { passive: false });
+    });
+
+    // Toggle translucent formula overlays
+    formulaToggle.addEventListener('click', () => {
+      const isShowing = calcCard.classList.toggle('show-formulas');
+      formulaToggle.setAttribute('aria-expanded', isShowing);
+      formulaToggle.textContent = isShowing
+        ? 'Showing live formulas (tap to hide)'
+        : 'Auto-calculates as values are entered';
+    });
+
+    // Toggle Shop Floor Efficiency Guide
+    efficiencyBadge.addEventListener('click', () => {
+      guideDrawer.classList.toggle('open');
+    });
+
+    closeGuide.addEventListener('click', () => {
+      guideDrawer.classList.remove('open');
+    });
+
+    function updateEfficiencyStatus(eff) {
+      efficiencyBadge.classList.remove('status-green', 'status-yellow', 'status-red');
+
+      if (eff >= 85) {
+        efficiencyBadge.classList.add('status-green');
+        badgeText.textContent = 'Ideal Flow (Guide)';
+      } else if (eff >= 70) {
+        efficiencyBadge.classList.add('status-yellow');
+        badgeText.textContent = 'Interruptions (Guide)';
+      } else {
+        efficiencyBadge.classList.add('status-red');
+        badgeText.textContent = 'Major Delays (Guide)';
+      }
+    }
+
+    function calculate() {
+      const h = parseFloat(hoursInput.value) || 0;
+      const m = parseFloat(minutesInput.value) || 0;
+      const s = parseFloat(secondsInput.value) || 0;
+      const effRaw = efficiencyInput.value.trim();
+      const eff = effRaw === '' ? 85 : (parseFloat(effRaw) || 0);
+      const qty = parseFloat(quantityInput.value) || 0;
+      const shiftHrs = parseFloat(shiftHrsInput.value) || 0;
+
+      updateEfficiencyStatus(eff);
+
+      const totalHoursPerPart = h + (m / 60) + (s / 3600);
+
+      if (totalHoursPerPart > 0) {
+        const pph100 = 1 / totalHoursPerPart;
+        const actualPph = pph100 * (eff / 100);
+        const cycleHrsStr = totalHoursPerPart.toFixed(3).replace(/\.?0+$/, '');
+
+        pph100El.textContent = pph100.toFixed(2);
+        fPph100El.textContent = `1 ÷ ${cycleHrsStr}h = ${pph100.toFixed(2)}`;
+
+        actualPphEl.textContent = actualPph.toFixed(2);
+        fActualPphEl.textContent = `${pph100.toFixed(2)} × ${eff}% = ${actualPph.toFixed(2)}`;
+
+        if (qty > 0 && actualPph > 0) {
+          const jobHrs = qty / actualPph;
+          jobHoursEl.textContent = jobHrs.toFixed(2);
+          fJobHoursEl.textContent = `${qty} ÷ ${actualPph.toFixed(2)} = ${jobHrs.toFixed(2)}h`;
+
+          if (shiftHrs > 0) {
+            const shifts = jobHrs / shiftHrs;
+            shiftsNeededEl.textContent = `${shifts.toFixed(2)} Shifts`;
+            fShiftsNeededEl.textContent = `${jobHrs.toFixed(2)}h ÷ ${shiftHrs}h = ${shifts.toFixed(2)}`;
+          } else {
+            shiftsNeededEl.textContent = '--';
+            fShiftsNeededEl.textContent = 'Enter Shift Hrs';
+          }
+        } else {
+          jobHoursEl.textContent = '--';
+          fJobHoursEl.textContent = 'Enter Quantity';
+          shiftsNeededEl.textContent = '--';
+          fShiftsNeededEl.textContent = 'Enter Qty & Shift Hrs';
+        }
+      } else {
+        pph100El.textContent = '0.00';
+        fPph100El.textContent = 'Enter cycle time';
+        actualPphEl.textContent = '0.00';
+        fActualPphEl.textContent = '--';
+        jobHoursEl.textContent = '--';
+        fJobHoursEl.textContent = '--';
+        shiftsNeededEl.textContent = '--';
+        fShiftsNeededEl.textContent = '--';
+      }
+    }
+
+    allInputs.forEach(input => {
+      input.addEventListener('input', calculate);
+    });
+
+    efficiencyInput.addEventListener('blur', function() {
+      if (this.value.trim() === '') {
+        this.value = '85';
+        calculate();
+      }
+    });
+
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('light-theme');
+      const isLight = document.body.classList.contains('light-theme');
+      themeToggle.textContent = isLight ? 'Dark Theme' : 'Light Theme';
+      themeColorMeta.setAttribute('content', isLight ? '#f4f6f8' : '#121212');
+    });
+
+    calculate();
+  </script>
+</body>
+</html>
